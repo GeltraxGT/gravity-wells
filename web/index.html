@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gravity Wells — data gravity simulation</title>
+<meta name="description" content="In-browser simulation of data gravity: compute migrates toward heavy datasets under static, greedy and gravity policies.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site-header">
+  <div>
+    <h1>Gravity Wells</h1>
+    <p class="tagline">Data gravity: compute falls toward heavy datasets — if the physics says it pays.</p>
+  </div>
+  <p class="honest-label">In-browser simulation — a miniature mirror of the Python model.
+  Every number here is simulated, not measured from a real cluster.</p>
+</header>
+
+<main class="layout">
+  <section class="stage-card" aria-label="Simulation stage">
+    <div class="stage-wrap" id="stage-wrap">
+      <canvas id="stage" width="960" height="640" tabindex="0" role="img"
+        aria-label="Canvas showing 12 nodes, 6 datasets drawn as wells whose radius grows with mass, and 24 services as particles that migrate between nodes."></canvas>
+      <div class="loading" id="loading" role="status">
+        <span class="loading-dot" aria-hidden="true"></span>
+        Loading simulation…
+      </div>
+    </div>
+    <div class="legend" aria-label="Legend">
+      <span><i class="swatch swatch-well"></i>Dataset well (radius ∝ mass)</span>
+      <span><i class="swatch swatch-node"></i>Node (site)</span>
+      <span><i class="swatch swatch-service"></i>Service</span>
+      <span><i class="swatch swatch-moving"></i>Migrating</span>
+      <span><i class="swatch swatch-cooldown"></i>In cooldown</span>
+    </div>
+    <p class="status" id="status" aria-live="polite">Preparing the world…</p>
+    <p class="last-event" id="last-event"></p>
+  </section>
+
+  <aside class="panel" aria-label="Controls and counters">
+    <fieldset class="control-group">
+      <legend>Policy</legend>
+      <div class="segmented" role="group" aria-label="Migration policy">
+        <button type="button" id="policy-static" data-policy="static" aria-pressed="false">Static</button>
+        <button type="button" id="policy-greedy" data-policy="greedy" aria-pressed="false">Greedy</button>
+        <button type="button" id="policy-gravity" data-policy="gravity" aria-pressed="true">Gravity</button>
+      </div>
+      <p class="hint" id="policy-hint"></p>
+      <p class="hint">Switching policy resets the run, so the counters stay comparable.</p>
+    </fieldset>
+
+    <div class="control-group">
+      <h2>Run</h2>
+      <div class="button-row">
+        <button type="button" id="play-pause" aria-pressed="false">Pause</button>
+        <button type="button" id="step">Step 1 tick</button>
+        <button type="button" id="reset">Reset</button>
+      </div>
+      <button type="button" id="shift-heavy" class="shift-button">Shift heavy dataset</button>
+      <p class="hint">Teleports the heaviest dataset to the farthest node — a hotspot
+      relocating. Press it repeatedly and watch which policy thrashes.</p>
+    </div>
+
+    <div class="control-group">
+      <h2>Counters</h2>
+      <dl class="counters">
+        <div><dt>Tick</dt><dd id="count-tick">0</dd></div>
+        <div><dt>Total cost</dt><dd id="count-total">0</dd></div>
+        <div><dt>Locality cost</dt><dd id="count-locality">0</dd></div>
+        <div><dt>Migration cost</dt><dd id="count-migration-cost">0</dd></div>
+        <div><dt>Cost / tick</dt><dd id="count-mean">0</dd></div>
+        <div><dt>Migrations</dt><dd id="count-migrations">0</dd></div>
+        <div><dt>Thrash</dt><dd id="count-thrash">0</dd></div>
+        <div><dt>Concentration</dt><dd id="count-concentration">0.00</dd></div>
+        <div><dt>Dataset shifts</dt><dd id="count-shifts">0</dd></div>
+      </dl>
+      <p class="hint">Concentration is the Herfindahl index over services-per-node:
+      1.00 means every service sits in one well.</p>
+    </div>
+
+    <div class="control-group">
+      <h2>The rules, in miniature</h2>
+      <ul class="rules">
+        <li>Locality cost per tick = Σ demand × mass × distance.</li>
+        <li>Migration costs size × 10, paid once, in the tick it moves.</li>
+        <li><strong>Static</strong> never migrates. <strong>Greedy</strong> moves whenever
+        another node is strictly cheaper this tick — no memory.</li>
+        <li><strong>Gravity</strong> moves only if
+        (current − best) × 50 &gt; migration cost × 1.5, and the service has not
+        migrated within 20 ticks (hysteresis + cooldown).</li>
+        <li>Thrash = migrating back to a node left within 30 ticks.</li>
+      </ul>
+      <p class="hint">12 nodes · 6 datasets (one heavy) · 24 services, seeded the same
+      every reset, so policies face the identical world.</p>
+    </div>
+
+    <div class="control-group">
+      <h2>Keyboard</h2>
+      <ul class="keys">
+        <li><kbd>Space</kbd> play / pause</li>
+        <li><kbd>.</kbd> step one tick</li>
+        <li><kbd>S</kbd> shift heavy dataset</li>
+        <li><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> static / greedy / gravity</li>
+        <li><kbd>R</kbd> reset</li>
+      </ul>
+      <p class="hint" id="motion-note" hidden>Reduced motion is on: the run starts
+      paused and particles snap instead of flying. Step through it at your pace.</p>
+    </div>
+  </aside>
+</main>
+
+<footer class="site-footer">
+  <p>Gravity Wells is a simulation research example. This page runs entirely in your
+  browser with no external resources; the authoritative model is the Python package
+  in the same repository.</p>
+</footer>
+
+<noscript><p class="noscript">This in-browser simulation needs JavaScript to run.</p></noscript>
+<script src="wells.js"></script>
+</body>
+</html>
